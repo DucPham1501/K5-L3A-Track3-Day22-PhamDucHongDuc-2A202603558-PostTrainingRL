@@ -64,3 +64,5 @@ Ca mới trong `student_tests/test_reward_regression.py` dùng completion `Đáp
 
 - **S3.** `submission/stretch/json_verifier.py` nhận đúng một object với trường `net_quantity` kiểu số nguyên JSON. Test kiểm tra khóa trùng kể cả khi biểu diễn khóa bằng escape Unicode, giá trị boolean, số sai, sai kiểu và completion bị cắt. Test dương dùng cả số âm và 0.
 - **S4.** `submission/stretch/dr_grpo.py` dùng mẫu số cố định theo kiểu Dr. GRPO cho loss token đã tính. Với hai completion, giới hạn sinh 4 token và loss được giữ là `[-1]` và `[1, 1, 1]`, tử số là 2 và mẫu số là 2 × 4 = 8, nên loss = 0,25. Nếu chuẩn hóa theo 4 token hợp lệ thì cùng tử số cho 0,50. `submission/stretch/test_bonus_cpu.py` kiểm tra ví dụ tính tay, token bị mask và completion rỗng.
+
+Chạy `python -m pytest -q submission/stretch/test_bonus_cpu.py` từ thư mục gốc của repo. Kết quả kiểm tra trên CPU là 21/21 test đạt, gồm 14 ca S3 và 7 ca S4.
