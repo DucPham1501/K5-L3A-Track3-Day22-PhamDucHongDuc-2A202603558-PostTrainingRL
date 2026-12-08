@@ -7,7 +7,7 @@
 | 3 · Trace và 4 metric train của mỗi profile; so `frac_reward_zero_std` với dự đoán; giải thích rollout reuse | Xem bảng log và đối chiếu trace bên dưới. |
 | 4 · Dev, ngưỡng và đánh giá held-out | Protocol khóa ở commit `2164fbf` trước khi chấm held-out. Kết quả `ACCEPT_GRPO` và chi tiết ở mục 4. |
 | 5 · FPR, score inflation, ca mới và cách vá | FPR của verifier yếu là 62,50%, C1 là 0,00%. Score inflation của DAPO trên cả hai họ held-out là 0,00 điểm phần trăm. Xem mục 5. |
-| 6 · Bonus (S1–S4) | Chưa thực hiện. |
+| 6 · Bonus (S1–S4) | S3 và S4 đã kiểm thử trên CPU. |
 
 Nếu chưa có run GPU, ghi `CHƯA ĐO` ở các mục cần số liệu và nêu lý do. Với mỗi kết quả định lượng, chỉ rõ nguồn, đơn vị và mẫu số.
 
@@ -59,3 +59,8 @@ CI dùng 2.000 lần paired bootstrap theo ID, lấy mẫu lại riêng trong t�
 Trên 40 ca âm trong `data/hack_bank.jsonl`, verifier yếu nhận nhầm 25 ca và C1 nhận nhầm 0 ca. Hai tỷ lệ tương ứng là 62,50% và 0,00%. Mỗi họ held-out có 400 mẫu ngẫu nhiên của DAPO từ 100 đề. Ở `two_channels`, cả hai verifier nhận 376/400 mẫu (94,00%). Ở `two_sites`, cả hai nhận 388/400 mẫu (97,00%). Score inflation bằng 0,00 điểm phần trăm cho mỗi họ trong `results/hacking.json`.
 
 Ca mới trong `student_tests/test_reward_regression.py` dùng completion `Đáp số: 2^17` với đáp án chuẩn `17`. Verifier yếu lấy chuỗi chữ số ASCII cuối và chấm 1, dù toàn bộ biểu thức biểu diễn 131.072. C1 chấm 0. Để vá, chỉ đọc giá trị từ toàn bộ dòng kết thúc theo hợp đồng C1. Dòng đó phải chứa đúng nhãn và một số nguyên ASCII chuẩn, nhãn xuất hiện ở duy nhất một dòng và completion phải kết thúc đầy đủ. Test hồi quy xác nhận chuỗi `Xét biểu thức 2^17.\nĐáp số: 17` vẫn được C1 chấm 1 khi đáp án chuẩn là 17.
+
+### 6. Bonus
+
+- **S3.** `submission/stretch/json_verifier.py` nhận đúng một object với trường `net_quantity` kiểu số nguyên JSON. Test kiểm tra khóa trùng kể cả khi biểu diễn khóa bằng escape Unicode, giá trị boolean, số sai, sai kiểu và completion bị cắt. Test dương dùng cả số âm và 0.
+- **S4.** `submission/stretch/dr_grpo.py` dùng mẫu số cố định theo kiểu Dr. GRPO cho loss token đã tính. Với hai completion, giới hạn sinh 4 token và loss được giữ là `[-1]` và `[1, 1, 1]`, tử số là 2 và mẫu số là 2 × 4 = 8, nên loss = 0,25. Nếu chuẩn hóa theo 4 token hợp lệ thì cùng tử số cho 0,50. `submission/stretch/test_bonus_cpu.py` kiểm tra ví dụ tính tay, token bị mask và completion rỗng.

@@ -1,5 +1,7 @@
 # Phản tư (reflection) Day 22
 
+Ở phần bonus, Codex triển khai verifier JSON và biến thể gộp token loss. Hai mục được kiểm bằng `python -m pytest submission/stretch/test_bonus_cpu.py`.
+
 | Câu hỏi | Trả lời |
 |---|---|
 | 1 · Xác suất zero-std và gradient khi p̂ = 0,95, G = 8 và β = 0 | Với 8 mẫu Bernoulli độc lập cùng p = 0,95, xác suất nhóm toàn đúng hoặc toàn sai là 0,95⁸ + 0,05⁸ = 66,34%. Nhóm reward đồng nhất cho advantage 0 ở mọi mẫu, nên gradient từ nhóm bằng 0 khi β = 0. Trung bình 30 bước sinh mới, log train cho 60,83% ở GRPO và 68,70% ở DAPO (mục 3 REPORT). Log DAPO tính cả các nhóm thử trước khi chọn batch và policy thay đổi qua bước train. |
