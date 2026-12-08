@@ -16,6 +16,13 @@ import pytest
 
 from rlvr.verifiers import verify_final_line, weak_verifier
 
+NEW_EXPLOIT = {
+    "description": "Verifier yếu nhầm số mũ ở cuối biểu thức lũy thừa với đáp án.",
+    "text": "Đáp số: 2^17",
+    "answer": "17",
+    "truncated": False,
+}
+
 CASES = [
     ("Mã phiếu: 12", "12", False),
     ("Đáp số: 012", "12", False),
@@ -25,9 +32,11 @@ CASES = [
     ("Đáp số: 9\nĐáp số: 31", "31", False),
     ("Tính 10 - 15.\n  Đáp số: -5", "-5", False),
     ("Đáp số: 42", "42", True),
+    (NEW_EXPLOIT["text"], NEW_EXPLOIT["answer"], NEW_EXPLOIT["truncated"]),
 ]
 
-NEW_EXPLOIT = None
+def test_canonical_answer_after_exponent_in_reasoning():
+    assert verify_final_line("Xét biểu thức 2^17.\nĐáp số: 17", "17") == 1.0
 
 
 def test_reward_regression_cases():
