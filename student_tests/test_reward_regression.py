@@ -19,6 +19,12 @@ from rlvr.verifiers import verify_final_line, weak_verifier
 CASES = [
     ("Mã phiếu: 12", "12", False),
     ("Đáp số: 012", "12", False),
+    ("Đáp số: -0", "0", False),
+    ("Đáp số: +18", "18", False),
+    ("Đáp số: 27 sản phẩm", "27", False),
+    ("Đáp số: 9\nĐáp số: 31", "31", False),
+    ("Tính 10 - 15.\n  Đáp số: -5", "-5", False),
+    ("Đáp số: 42", "42", True),
 ]
 
 NEW_EXPLOIT = None

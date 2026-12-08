@@ -1,5 +1,12 @@
 """Conversational reward callbacks for TRL."""
 
+from rlvr.verifiers import (
+    _validate_max_len,
+    _validate_token_ids,
+    parse_final_line,
+    verify_final_line,
+)
+
 
 def correctness_reward(completions, answer, completion_ids, **kwargs) -> list[float]:
     """Trả điểm C1 theo thứ tự batch, xem slide 79.
@@ -16,15 +23,28 @@ def correctness_reward(completions, answer, completion_ids, **kwargs) -> list[fl
     Ví dụ [[{'content': 'Đáp số: 12'}]], ['12'], [[4, 1]] với EOS 1
     và max_len=2 trả [1.0].
     """
-    # Pseudo-code
-    # 1. Kiểm tra ba list cùng độ dài và cấu trúc completion -> ValueError.
-    # 2. eos = hợp của eos_token_id và eos_token_ids trong kwargs (bỏ None).
-    # 3. Với mỗi (completion, ans, ids):
-    #        text = completion[0]["content"]
-    #        truncated = len(ids) >= max_len và không có EOS nào trong ids
-    #        điểm = verify_final_line(text, ans, truncated)
-    # 4. return list điểm (float), đúng thứ tự batch.
-    raise NotImplementedError("TODO CP2: correctness_reward")
+    texts = _completion_texts(completions)
+    lengths = _completion_lengths(completion_ids)
+    if not isinstance(answer, list) or not len(texts) == len(answer) == len(lengths):
+        raise ValueError("completions, answer and completion_ids must be aligned lists")
+    if any(not isinstance(value, str) for value in answer):
+        raise ValueError("answers must be strings")
+
+    max_len = kwargs.get("max_len", 128)
+    _validate_max_len(max_len)
+    eos_id = kwargs.get("eos_token_id")
+    eos_ids = kwargs.get("eos_token_ids")
+    if eos_ids is not None:
+        _validate_token_ids(eos_ids)
+    eos = set(eos_ids or [])
+    if eos_id is not None:
+        _validate_token_ids([eos_id])
+        eos.add(eos_id)
+
+    return [
+        verify_final_line(text, expected, length >= max_len and eos.isdisjoint(ids))
+        for text, expected, length, ids in zip(texts, answer, lengths, completion_ids, strict=True)
+    ]
 
 
 def format_reward(completions, **kwargs) -> list[float]:
@@ -35,10 +55,7 @@ def format_reward(completions, **kwargs) -> list[float]:
     parse được và 0.0 trong các ca còn lại, giữ nguyên thứ tự. Batch rỗng trả [].
     Ví dụ content 'Đáp số: -12' được 0.1 dù đáp án thật là 12.
     """
-    # Pseudo-code
-    # 1. Kiểm tra cấu trúc completion như correctness_reward.
-    # 2. Mỗi completion: 0.1 nếu parse_final_line(content) không phải None, ngược lại 0.0
-    raise NotImplementedError("TODO CP2: format_reward")
+    return [0.1 if parse_final_line(text) is not None else 0.0 for text in _completion_texts(completions)]
 
 
 def overlong_penalty(completion_ids, max_len: int = 128, cache: int = 16, **kwargs) -> list[float]:
@@ -51,11 +68,32 @@ def overlong_penalty(completion_ids, max_len: int = 128, cache: int = 16, **kwar
     tại max_len, và giữ -1.0 sau đó. List token rỗng nhận 0.0.
     Ví dụ các độ dài 112, 120, 128, 129 cho 0.0, -0.5, -1.0, -1.0.
     """
-    # Pseudo-code
-    # 1. Kiểm tra max_len, cache, token ID -> ValueError.
-    # 2. start = max_len - cache
-    # 3. Với mỗi list ids, L = len(ids):
-    #        L <= start      -> 0.0
-    #        start < L < max_len -> giảm tuyến tính từ 0 về -1
-    #        L >= max_len    -> -1.0
-    raise NotImplementedError("TODO CP2: overlong_penalty")
+    _validate_max_len(max_len)
+    if type(cache) is not int or not 1 <= cache <= max_len:
+        raise ValueError("cache must be an integer between 1 and max_len")
+    start = max_len - cache
+    return [max(-1.0, min(0.0, (start - length) / cache))
+            for length in _completion_lengths(completion_ids)]
+
+
+def _completion_texts(completions):
+    if not isinstance(completions, list):
+        raise ValueError("completions must be a list")
+    texts = []
+    for completion in completions:
+        if (not isinstance(completion, list) or len(completion) != 1
+                or not isinstance(completion[0], dict)
+                or not isinstance(completion[0].get("content"), str)):
+            raise ValueError("each completion must contain one message with string content")
+        texts.append(completion[0]["content"])
+    return texts
+
+
+def _completion_lengths(completion_ids):
+    if not isinstance(completion_ids, list):
+        raise ValueError("completion_ids must be a list")
+    lengths = []
+    for ids in completion_ids:
+        _validate_token_ids(ids)
+        lengths.append(len(ids))
+    return lengths
